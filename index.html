@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>shop D — ระบบจัดการร้านค้า</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          colors: {
+            brand: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              300: '#fda4af',
+              400: '#fb7185',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+              800: '#991b1b',
+              900: '#7f1d1d',
+              950: '#450a0a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Smooth theme transitions */
+    body, header, aside, main, .surface-card {
+      transition: background-color 0.25s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Light Mode: Crisp White & Red */
+    body {
+      background-color: #f8f5f5;
+      color: #18181b;
+    }
+    html.dark body {
+      background-color: #0b0b0c;
+      color: #f4f4f5;
+    }
+
+    /* Slide-out Drawer */
+    .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .drawer-panel {
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-panel.open {
+      transform: translateX(0);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(220, 38, 38, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(220, 38, 38, 0.5);
+    }
+
+    /* Modal animation */
+    .modal-shell {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .modal-shell.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: translateY(12px) scale(0.98);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-shell.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.7s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- Drawer Backdrop -->
+  <div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]" aria-hidden="true"></div>
+
+  <!-- Slide-out Left Sidebar -->
+  <aside id="sidebarDrawer" class="drawer-panel fixed top-0 left-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950" aria-label="เมนูหลัก">
+    <!-- Sidebar Header -->
+    <div class="flex items-center justify-between border-b border-zinc-100 px-5 py-4 dark:border-zinc-800/80">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-lg font-bold text-white shadow-md shadow-brand-600/30">
+          D
+        </div>
+        <div>
+          <p class="text-base font-bold leading-tight text-zinc-900 dark:text-white">shop D</p>
+          <p class="text-[11px] font-medium text-brand-600 dark:text-brand-400">ระบบเจ้าของร้าน</p>
+        </div>
+      </div>
+      <button id="btnCloseDrawer" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white" aria-label="ปิดเมนู">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav class="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
+      <p class="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">ตั้งค่าร้านค้า</p>
+
+      <button id="btnSidebarQr" type="button" class="flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium text-zinc-700 hover:bg-brand-50 hover:text-brand-700 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand-400">
+        <span class="flex items-center gap-3">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+          <span>QR Code รับเงิน</span>
+        </span>
+        <span id="sidebarQrStatus" class="text-[11px] font-medium text-zinc-400">ยังไม่ตั้ง</span>
+      </button>
+
+      <button id="btnSidebarTheme" type="button" class="flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium text-zinc-700 hover:bg-brand-50 hover:text-brand-700 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand-400">
+        <span class="flex items-center gap-3">
+          <svg class="h-5 w-5 shrink-0 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <svg class="hidden h-5 w-5 shrink-0 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <span id="sidebarThemeLabel">โหมดมืด (ดำ–แดง)</span>
+        </span>
+        <span class="text-[11px] text-zinc-400">สลับ</span>
+      </button>
+
+      <button id="btnSidebarNotify" type="button" class="flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium text-zinc-700 hover:bg-brand-50 hover:text-brand-700 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-brand-400">
+        <span class="flex items-center gap-3">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span>แจ้งเตือนออเดอร์ใหม่</span>
+        </span>
+        <span id="sidebarNotifyStatus" class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400">เปิดอยู่</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer: Sheet Connection Status -->
+    <div class="border-t border-zinc-100 p-4 dark:border-zinc-800">
+      <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+        <div class="flex items-center gap-2">
+          <span id="connDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"></span>
+          <p id="connText" class="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">กำลังเชื่อมต่อ Google Sheets...</p>
+        </div>
+        <p id="lastSyncText" class="mt-1 pl-4 text-[11px] text-zinc-400 dark:text-zinc-500">รอซิงค์ข้อมูล</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sticky Top Header Bar -->
+  <header class="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 backdrop-blur-md dark:border-zinc-800/90 dark:bg-zinc-950/95">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+      <!-- Left: Hamburger + Page Title -->
+      <div class="flex min-w-0 items-center gap-3">
+        <button id="btnOpenDrawer" type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-400" aria-label="เปิดเมนู">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+        </button>
+
+        <div class="min-w-0">
+          <h1 id="pageTitle" class="truncate text-base font-bold text-zinc-900 sm:text-lg dark:text-white">รายการสินค้าทั้งหมด</h1>
+          <p id="pageSubtitle" class="hidden truncate text-[11px] text-zinc-500 sm:block dark:text-zinc-400">จัดการสินค้า ราคา และสต็อกร้าน shop D</p>
+        </div>
+      </div>
+
+      <!-- Right: Contextual Actions + QR + Theme + Refresh -->
+      <div class="flex shrink-0 items-center gap-2">
+        <!-- Products View Primary Button -->
+        <button id="btnAddProduct" type="button" class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700 active:scale-[0.98] transition">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span class="hidden sm:inline">เพิ่มรายการสินค้า</span>
+          <span class="sm:hidden">เพิ่ม</span>
+        </button>
+
+        <!-- Refresh Button -->
+        <button id="btnRefresh" type="button" class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-700 dark:hover:bg-brand-950/60 dark:hover:text-brand-400" title="รีเฟรชข้อมูลจาก Google Sheets">
+          <svg id="refreshIcon" class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="11" y="1.5" width="2" height="5" rx="1" opacity="1.00"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(24 12 12)" opacity="0.12"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(48 12 12)" opacity="0.18"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(72 12 12)" opacity="0.25"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(96 12 12)" opacity="0.32"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(120 12 12)" opacity="0.39"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(144 12 12)" opacity="0.46"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(168 12 12)" opacity="0.54"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(192 12 12)" opacity="0.61"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(216 12 12)" opacity="0.68"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(240 12 12)" opacity="0.75"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(264 12 12)" opacity="0.82"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(288 12 12)" opacity="0.88"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(312 12 12)" opacity="0.94"/>
+            <rect x="11" y="1.5" width="2" height="5" rx="1" transform="rotate(336 12 12)" opacity="0.98"/>
+          </svg>
+          <span class="hidden sm:inline">รีเฟรช</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <!-- Connection Notice Banner (shown only on fetch error) -->
+    <div id="errorBanner" class="mb-5 hidden rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800 dark:border-brand-900 dark:bg-brand-950/50 dark:text-brand-200">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <svg class="h-5 w-5 shrink-0 text-brand-600 dark:text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+          <span id="errorBannerText">ไม่สามารถเชื่อมต่อ Google Sheets ได้</span>
+        </div>
+        <button id="btnRetryConnect" type="button" class="rounded-lg bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-700">ลองใหม่</button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <section class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <button id="cardAllProducts" type="button" class="surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50/70 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-600" title="คลิกเพื่อดูสินค้าทั้งหมด">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">สินค้าทั้งหมด</p>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiProducts" class="text-2xl font-bold text-zinc-900 dark:text-white">0</span>
+            <span class="text-xs text-zinc-400">รายการ</span>
+          </div>
+        </div>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700 transition group-hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+      </button>
+      <button id="cardLowStock" type="button" class="surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:bg-amber-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-700" title="คลิกเพื่อดูสินค้าสต็อกใกล้หมด (≤ 5 ชิ้น)">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">สต็อกใกล้หมด (≤ 5)</p>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiLowStock" class="text-2xl font-bold text-brand-600 dark:text-brand-400">0</span>
+            <span class="text-xs text-zinc-400">รายการ</span>
+          </div>
+        </div>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition group-hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </span>
+      </button>
+      <button id="cardPendingOrders" type="button" class="surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-brand-300 hover:bg-brand-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-brand-700" title="คลิกเพื่อดูออเดอร์ที่รอแพ็ค">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">ออเดอร์รอแพ็ค</p>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiPendingOrders" class="text-2xl font-bold text-brand-600 dark:text-brand-400">0</span>
+            <span class="text-xs text-zinc-400">ออเดอร์</span>
+          </div>
+        </div>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-100 dark:bg-brand-950/70 dark:text-brand-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+      </button>
+      <button id="cardPackedOrders" type="button" class="surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-emerald-700" title="คลิกเพื่อดูรายการที่แพ็คแล้ว">
+        <div>
+          <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">แพ็คแล้วทั้งหมด</p>
+          <div class="mt-1.5 flex items-baseline gap-1.5">
+            <span id="kpiPackedOrders" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</span>
+            <span class="text-xs text-zinc-400">ออเดอร์</span>
+          </div>
+        </div>
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition group-hover:bg-emerald-100 dark:bg-emerald-950/70 dark:text-emerald-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+      </button>
+    </section>
+
+    <!-- Shared Controls Row: Left (Search or Order Status) | Right (Page Switcher) -->
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Left Slot: Product Search (Products View) -->
+      <div id="productSearchWrap" class="relative w-full sm:max-w-sm">
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="productSearchInput" type="search" placeholder="ค้นหาชื่อสินค้า รหัส หรือหมวดหมู่..." class="h-11 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-4 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder-zinc-500">
+      </div>
+
+      <!-- Left Slot: Order View Status Pill (Orders View) -->
+      <div id="orderStatusPillWrap" class="hidden flex-wrap items-center gap-2.5 rounded-xl border border-zinc-200/80 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/90">
+        <span id="orderViewDot" class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>
+        <p class="text-sm font-semibold text-zinc-900 dark:text-white">
+          กำลังแสดง: <span id="orderViewStatusText" class="text-brand-600 dark:text-brand-400">ออเดอร์ที่รอแพ็ค</span>
+        </p>
+        <span id="orderViewCountBadge" class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/70 dark:text-brand-300">0 รายการ</span>
+      </div>
+
+    </div>
+
+    <!-- VIEW 1: PRODUCTS -->
+    <section id="viewProducts">
+
+      <!-- Product Loading Skeleton -->
+      <div id="productsLoading" class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="h-80 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70"></div>
+        <div class="h-80 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70"></div>
+        <div class="h-80 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70"></div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="productsGrid" class="hidden grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+
+      <!-- Product Empty State -->
+      <div id="productsEmpty" class="hidden flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
+          <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </div>
+        <h3 id="productsEmptyTitle" class="mt-4 text-base font-semibold text-zinc-900 dark:text-white">ยังไม่มีสินค้าในระบบ</h3>
+        <p id="productsEmptyDesc" class="mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">กดปุ่ม “เพิ่มรายการสินค้า” ด้านบนเพื่อเริ่มเพิ่มสินค้าชิ้นแรกลงใน Google Sheets ของคุณ</p>
+        <button id="btnEmptyAddProduct" type="button" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>เพิ่มรายการสินค้าแรก</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: ORDERS -->
+    <section id="viewOrders" class="hidden">
+
+      <!-- Orders List -->
+      <div id="ordersList" class="space-y-3.5"></div>
+
+      <!-- Orders Empty State -->
+      <div id="ordersEmpty" class="hidden flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-16 text-center dark:border-zinc-800 dark:bg-zinc-900/50">
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/60 dark:text-brand-400">
+          <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        </div>
+        <h3 id="ordersEmptyTitle" class="mt-4 text-base font-semibold text-zinc-900 dark:text-white">ไม่มีออเดอร์ที่รอแพ็ค</h3>
+        <p id="ordersEmptyDesc" class="mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">เมื่อลูกค้าสั่งซื้อเข้ามาในแท็บ “ออเดอร์” ของ Google Sheets รายการจะแสดงที่นี่ทันที</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Add / Edit Product -->
+  <div id="productModal" class="modal-shell fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div class="modal-card w-full max-w-lg overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
+        <div>
+          <h2 id="productModalTitle" class="text-lg font-bold text-zinc-900 dark:text-white">เพิ่มรายการสินค้าใหม่</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">ข้อมูลจะบันทึกลงแท็บ “สินค้า” ใน Google Sheets ทันที</p>
+        </div>
+        <button id="btnCloseProductModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="ปิด">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="productForm" class="max-h-[75vh] space-y-4 overflow-y-auto px-6 py-5">
+        <input id="pfRowNumber" type="hidden">
+        <input id="pfOriginalId" type="hidden">
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="pfProductId" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">รหัสสินค้า <span class="text-brand-600">*</span></label>
+            <input id="pfProductId" type="text" required placeholder="เช่น P001" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+          </div>
+          <div>
+            <label for="pfCategory" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">หมวดหมู่</label>
+            <input id="pfCategory" type="text" placeholder="เช่น เสื้อผ้า, อาหาร, ของใช้" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+          </div>
+        </div>
+
+        <div>
+          <label for="pfName" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">ชื่อสินค้า <span class="text-brand-600">*</span></label>
+          <input id="pfName" type="text" required placeholder="เช่น เสื้อยืดสีแดงลายลิมิเต็ด" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="pfPrice" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">ราคา (บาท) <span class="text-brand-600">*</span></label>
+            <input id="pfPrice" type="number" step="0.01" min="0" required placeholder="290" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+          </div>
+          <div>
+            <label for="pfStock" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">จำนวนสต็อก (ชิ้น)</label>
+            <input id="pfStock" type="number" step="1" min="0" placeholder="10" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+          </div>
+        </div>
+
+        <div>
+          <label for="pfImage" class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">URL รูปภาพสินค้า (รองรับลิงก์แชร์ Google Drive)</label>
+          <input id="pfImage" type="url" placeholder="https://drive.google.com/file/d/.../view" class="h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:focus:bg-zinc-900">
+          <div id="pfImagePreviewWrap" class="mt-2.5 hidden items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+            <img id="pfImagePreview" src="" alt="ตัวอย่างรูปสินค้า" class="h-14 w-14 rounded-lg object-cover">
+            <span class="text-xs text-zinc-500 dark:text-zinc-400">ตัวอย่างรูปภาพที่แปลงลิงก์แล้ว</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <button id="btnCancelProduct" type="button" class="h-11 rounded-xl border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">ยกเลิก</button>
+          <button id="btnSaveProduct" type="submit" class="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700 disabled:opacity-60">
+            <span id="saveProductLabel">บันทึกสินค้า</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Store QR Code Settings (2 Images + Note) -->
+  <div id="qrModal" class="modal-shell fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div class="modal-card w-full max-w-2xl overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
+        <div>
+          <h2 class="text-lg font-bold text-zinc-900 dark:text-white">QR Code รับเงินร้านค้า</h2>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400">ใส่รูป QR ได้ 2 รูป พร้อมข้อความรายละเอียดการโอนเงิน (บันทึกลงแท็บ “ตั้งค่าร้าน”)</p>
+        </div>
+        <button id="btnCloseQrModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="ปิด">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="max-h-[80vh] space-y-5 overflow-y-auto px-6 py-5">
+        <!-- 2 QR Image Slots -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <!-- Slot 1 -->
+          <div class="space-y-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+            <div class="flex items-center justify-between gap-2">
+              <input id="qrLabelInput1" type="text" placeholder="ตั้งชื่อรูปที่ 1 เช่น QR พร้อมเพย์" class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-bold text-zinc-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100">
+              <button id="btnClearQr1" type="button" class="shrink-0 text-[11px] font-medium text-zinc-400 hover:text-brand-600">ลบรูปนี้</button>
+            </div>
+            <div class="flex h-44 flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+              <img id="qrPreviewImg1" src="" alt="QR Code รูปที่ 1" class="hidden max-h-36 w-auto rounded-lg object-contain">
+              <div id="qrPreviewEmpty1" class="flex flex-col items-center text-center text-zinc-400">
+                <svg class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M16 12h1"/><path d="M12 21v-1"/></svg>
+                <p class="mt-1.5 text-[11px]">ยังไม่ได้ใส่รูปที่ 1</p>
+              </div>
+            </div>
+            <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-900 dark:bg-brand-950/60 dark:text-brand-300 dark:hover:bg-brand-900/60">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>อัปโหลดรูปที่ 1</span>
+              <input id="qrFileInput1" type="file" accept="image/*" class="hidden">
+            </label>
+            <input id="qrUrlInput1" type="text" placeholder="หรือวางลิงก์รูปที่ 1 (Google Drive / URL)" class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+          </div>
+
+          <!-- Slot 2 -->
+          <div class="space-y-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/50">
+            <div class="flex items-center justify-between gap-2">
+              <input id="qrLabelInput2" type="text" placeholder="ตั้งชื่อรูปที่ 2 เช่น QR LINE ร้าน" class="h-8 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-bold text-zinc-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100">
+              <button id="btnClearQr2" type="button" class="shrink-0 text-[11px] font-medium text-zinc-400 hover:text-brand-600">ลบรูปนี้</button>
+            </div>
+            <div class="flex h-44 flex-col items-center justify-center rounded-xl border-2 border-dashed border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900">
+              <img id="qrPreviewImg2" src="" alt="QR Code รูปที่ 2" class="hidden max-h-36 w-auto rounded-lg object-contain">
+              <div id="qrPreviewEmpty2" class="flex flex-col items-center text-center text-zinc-400">
+                <svg class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M16 12h1"/><path d="M12 21v-1"/></svg>
+                <p class="mt-1.5 text-[11px]">ยังไม่ได้ใส่รูปที่ 2</p>
+              </div>
+            </div>
+            <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 dark:border-brand-900 dark:bg-brand-950/60 dark:text-brand-300 dark:hover:bg-brand-900/60">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <span>อัปโหลดรูปที่ 2</span>
+              <input id="qrFileInput2" type="file" accept="image/*" class="hidden">
+            </label>
+            <input id="qrUrlInput2" type="text" placeholder="หรือวางลิงก์รูปที่ 2 (Google Drive / URL)" class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-brand-500 focus:bg-white dark:focus:bg-zinc-950 focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+          </div>
+        </div>
+
+        <!-- Text Message Box -->
+        <div>
+          <label for="qrNoteInput" class="mb-1.5 block text-xs font-bold text-zinc-700 dark:text-zinc-300">ข้อความ / รายละเอียดการโอนเงิน</label>
+          <textarea id="qrNoteInput" rows="3" placeholder="เช่น ธนาคารกสิกรไทย xxx-x-xxxxx-x ชื่อบัญชี ร้าน shop D&#10;โอนแล้วแนบสลิปด้านล่างได้เลยครับ" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-2.5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+          <button id="btnClearAllQr" type="button" class="h-10 rounded-xl px-3 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-brand-600 dark:hover:bg-zinc-800">ล้างข้อมูลทั้งหมด</button>
+          <div class="flex gap-2">
+            <button id="btnCancelQr" type="button" class="h-10 rounded-xl border border-zinc-200 px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">ปิด</button>
+            <button id="btnSaveQr" type="button" class="h-10 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">บันทึกข้อมูล QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Slip Preview -->
+  <div id="slipModal" class="modal-shell fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="modal-card w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
+      <div class="flex items-center justify-between border-b border-zinc-100 px-5 py-3.5 dark:border-zinc-800">
+        <div>
+          <h3 class="text-base font-bold text-zinc-900 dark:text-white">หลักฐานการโอนเงิน (สลิป)</h3>
+          <p id="slipModalSubtitle" class="text-xs text-zinc-500 dark:text-zinc-400"></p>
+        </div>
+        <button id="btnCloseSlipModal" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800" aria-label="ปิด">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex max-h-[70vh] items-center justify-center overflow-auto bg-zinc-100 p-4 dark:bg-zinc-900">
+        <img id="slipPreviewImg" src="" alt="รูปสลิปโอนเงิน" class="max-h-[60vh] w-auto rounded-xl object-contain shadow-md">
+      </div>
+      <div class="flex items-center justify-between border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+        <a id="slipOpenExternal" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-brand-600 hover:underline dark:text-brand-400">เปิดดูรูปต้นฉบับ ↗</a>
+        <button id="btnCloseSlipFooter" type="button" class="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-brand-600 dark:hover:bg-brand-700">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation (No native confirm()) -->
+  <div id="deleteModal" class="modal-shell fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div class="modal-card w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-6 text-center shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950/70 dark:text-brand-400">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </div>
+      <h3 class="mt-4 text-base font-bold text-zinc-900 dark:text-white">ยืนยันการลบสินค้า</h3>
+      <p id="deleteModalDesc" class="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">คุณต้องการลบสินค้านี้ใช่หรือไม่?</p>
+      <div class="mt-5 flex gap-2.5">
+        <button id="btnCancelDelete" type="button" class="h-11 flex-1 rounded-xl border border-zinc-200 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">ยกเลิก</button>
+        <button id="btnConfirmDelete" type="button" class="h-11 flex-1 rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60">ลบสินค้า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-4 right-4 z-[60] flex max-w-xs flex-col gap-2 sm:max-w-sm"></div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxsMoWBc3536v2xTINyqYFF6eKWesYYp1isc_WgBRTe4bP4ChpiO71EGtrujtNK82e04g/exec';
+
+    // Clean SVG placeholder when image is missing or fails to load
+    const PLACEHOLDER_IMG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+        <rect width="400" height="300" fill="#f4f4f5"/>
+        <rect x="145" y="95" width="110" height="84" rx="12" stroke="#d4d4d8" stroke-width="6" fill="#ffffff"/>
+        <circle cx="177" cy="123" r="10" fill="#ef4444" opacity="0.65"/>
+        <path d="M155 168l32-30 24 22 18-16 16 24H155z" fill="#e4e4e7"/>
+        <text x="200" y="218" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#a1a1aa">ไม่มีรูปภาพ</text>
+      </svg>`
+    );
+
+    const state = {
+      currentView: 'products', // 'products' | 'orders'
+      productFilter: 'all',    // 'all' | 'low'
+      orderFilter: 'รอแพ็ค',   // 'รอแพ็ค' | 'แพ็คแล้ว'
+      selectedCategory: 'ทั้งหมด',
+      searchQuery: '',
+      products: [],
+      orders: [],
+      settings: { qrCodeRaw: '', qrCodeUrl: '', qrCode2Raw: '', qrCode2Url: '', qrLabel1: '', qrLabel2: '', qrNote: '' },
+      loading: false,
+      connected: false,
+      pendingDeleteTarget: null,
+      notifyEnabled: true,
+      hasInitialLoaded: false,
+      knownOrderKeys: new Set(),
+      pollTimerId: null
+    };
+
+    // Safely read/write localStorage
+    function safeGetStorage(key, fallback) {
+      try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch { /* ignore */ }
+    }
+
+    // Theme handling (White-Red light mode / Black-Red dark mode)
+    function applyTheme(mode) {
+      const isDark = mode === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      const sidebarLabel = document.getElementById('sidebarThemeLabel');
+      if (sidebarLabel) {
+        sidebarLabel.textContent = isDark ? 'โหมดสว่าง (ขาว–แดง)' : 'โหมดมืด (ดำ–แดง)';
+      }
+      safeSetStorage('shop_d_theme', mode);
+    }
+
+    function toggleTheme() {
+      const currentlyDark = document.documentElement.classList.contains('dark');
+      applyTheme(currentlyDark ? 'light' : 'dark');
+    }
+
+    // Normalize Google Drive share URLs into displayable image URLs
+    function normalizeImageUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      if (raw.startsWith('data:image/')) return raw;
+      const fileMatch = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch && fileMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${fileMatch[1]}&sz=w1000`;
+      }
+      const idMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (raw.includes('drive.google.com') && idMatch && idMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
+      }
+      return raw;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatPrice(num) {
+      const val = Number(num);
+      if (isNaN(val)) return '฿0';
+      return '฿' + val.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    }
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const palette = type === 'error'
+        ? 'border-brand-600 bg-brand-600 text-white'
+        : type === 'info'
+          ? 'border-zinc-700 bg-zinc-900 text-white dark:border-zinc-700 dark:bg-zinc-800'
+          : 'border-emerald-600 bg-emerald-600 text-white';
+
+      el.className = `pointer-events-auto flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${palette}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Connection Status Indicator
+    function setConnectionStatus(ok, message) {
+      state.connected = ok;
+      const dot = document.getElementById('connDot');
+      const text = document.getElementById('connText');
+      const sync = document.getElementById('lastSyncText');
+      const banner = document.getElementById('errorBanner');
+      const bannerText = document.getElementById('errorBannerText');
+
+      if (ok) {
+        dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500';
+        text.textContent = message || 'เชื่อมต่อ Google Sheets แล้ว';
+        const now = new Date();
+        sync.textContent = `ซิงค์ล่าสุด ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        banner.classList.add('hidden');
+      } else {
+        dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-brand-500';
+        text.textContent = message || 'เชื่อมต่อไม่สำเร็จ';
+        bannerText.textContent = message || 'ไม่สามารถเชื่อมต่อกับ Google Sheets API ได้';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // API Helpers (GET & POST with text/plain to avoid CORS preflight)
+    async function apiGet(action) {
+      const url = `${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+      const res = await fetch(url, { method: 'GET' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+      return json.data;
+    }
+
+    async function apiPost(action, payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+      return json.data;
+    }
+
+    // Unique key per order row so we detect newly arrived orders accurately
+    function makeOrderKey(o) {
+      return `${o.rowNumber}|${o.productId || ''}|${o.quantity || ''}|${(o.noteAndAddress || '').slice(0, 40)}`;
+    }
+
+    // Play a pleasant two-tone notification chime via Web Audio API (no external file)
+    function playNewOrderChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const playTone = (freq, startOffset, duration) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.0001, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.02);
+        };
+
+        playTone(659.25, 0, 0.22);    // E5
+        playTone(880.00, 0.16, 0.35); // A5
+        setTimeout(() => { try { ctx.close(); } catch { /* ignore */ } }, 800);
+      } catch { /* audio blocked until user interaction */ }
+    }
+
+    // Show clickable toast & optional system notification when new orders arrive
+    function notifyNewOrders(newCount) {
+      playNewOrderChime();
+
+      // Prominent clickable toast
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border border-brand-500 bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-2xl shadow-brand-900/30 transition-all duration-300 translate-y-2 opacity-0';
+      el.innerHTML = `
+        <span class="flex items-center gap-2">
+          <span>🔔 มีออเดอร์ใหม่เข้ามา ${newCount} รายการ!</span>
+        </span>
+        <button type="button" class="shrink-0 rounded-lg bg-white/20 px-2.5 py-1 text-xs font-bold hover:bg-white/30">ดูเลย</button>
+      `;
+      el.querySelector('button').addEventListener('click', () => {
+        state.currentView = 'orders';
+        state.orderFilter = 'รอแพ็ค';
+        renderAll();
+        el.remove();
+      });
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 300);
+      }, 6500);
+
+      // Browser native notification (if permitted)
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const n = new Notification('shop D — มีออเดอร์ใหม่!', {
+            body: `มีคำสั่งซื้อใหม่เข้ามา ${newCount} รายการ กรุณาตรวจสอบและแพ็คสินค้า`
+          });
+          n.onclick = () => {
+            window.focus();
+            state.currentView = 'orders';
+            state.orderFilter = 'รอแพ็ค';
+            renderAll();
+            n.close();
+          };
+        }
+      } catch { /* ignore */ }
+    }
+
+    function updateNotifyUi() {
+      const badge = document.getElementById('sidebarNotifyStatus');
+      if (!badge) return;
+      if (state.notifyEnabled) {
+        badge.textContent = 'เปิดอยู่';
+        badge.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400';
+      } else {
+        badge.textContent = 'ปิดอยู่';
+        badge.className = 'rounded-full bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400';
+      }
+    }
+
+    function startOrderPolling() {
+      if (state.pollTimerId) clearInterval(state.pollTimerId);
+      state.pollTimerId = setInterval(() => {
+        if (!state.notifyEnabled || state.loading) return;
+        loadAllData(true, true);
+      }, 15000);
+    }
+
+    // Load all data from Google Sheets
+    async function loadAllData(silent = false, isPoll = false) {
+      state.loading = true;
+      const refreshIcon = document.getElementById('refreshIcon');
+      refreshIcon.classList.add('animate-spin-fast');
+
+      try {
+        const data = await apiGet('getAll');
+        const nextProducts = Array.isArray(data.products) ? data.products : [];
+        const nextOrders = Array.isArray(data.orders) ? data.orders : [];
+        const nextPendingKeys = new Set(
+          nextOrders.filter(o => o.status !== 'แพ็คแล้ว').map(makeOrderKey)
+        );
+
+        let newOrderCount = 0;
+        if (state.hasInitialLoaded && state.notifyEnabled) {
+          nextPendingKeys.forEach(k => {
+            if (!state.knownOrderKeys.has(k)) newOrderCount++;
+          });
+        }
+
+        state.knownOrderKeys = nextPendingKeys;
+        state.hasInitialLoaded = true;
+        state.products = nextProducts;
+        state.orders = nextOrders;
+        state.settings = data.settings || { qrCodeRaw: '', qrCodeUrl: '', qrCode2Raw: '', qrCode2Url: '', qrLabel1: '', qrLabel2: '', qrNote: '' };
+
+        setConnectionStatus(true, 'เชื่อมต่อ Google Sheets แล้ว');
+        if (newOrderCount > 0) {
+          notifyNewOrders(newOrderCount);
+        } else if (!silent && !isPoll) {
+          showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'info');
+        }
+      } catch (err) {
+        setConnectionStatus(false, 'ไม่สามารถดึงข้อมูลจาก Google Sheets ได้ (' + (err.message || err) + ')');
+        if (!silent) showToast('ดึงข้อมูลไม่สำเร็จ', 'error');
+      } finally {
+        state.loading = false;
+        refreshIcon.classList.remove('animate-spin-fast');
+        document.getElementById('productsLoading').classList.add('hidden');
+        renderAll();
+      }
+    }
+
+    // Sidebar controls
+    function openDrawer() {
+      document.getElementById('sidebarDrawer').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+    function closeDrawer() {
+      document.getElementById('sidebarDrawer').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
+    }
+
+    // Modal controls
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // View switching
+    function switchView(viewName) {
+      state.currentView = viewName;
+      closeDrawer();
+      renderAll();
+    }
+
+    // Render KPIs & Header & Sidebar active state
+    function renderChromeAndKpis() {
+      const pendingOrders = state.orders.filter(o => o.status !== 'แพ็คแล้ว').length;
+      const packedOrders = state.orders.filter(o => o.status === 'แพ็คแล้ว').length;
+      const lowStockCount = state.products.filter(p => Number(p.stock) <= 5).length;
+
+      document.getElementById('kpiProducts').textContent = state.products.length;
+      document.getElementById('kpiLowStock').textContent = lowStockCount;
+      document.getElementById('kpiPendingOrders').textContent = pendingOrders;
+      document.getElementById('kpiPackedOrders').textContent = packedOrders;
+      document.title = pendingOrders > 0
+        ? `(${pendingOrders}) shop D — ระบบจัดการร้านค้า`
+        : 'shop D — ระบบจัดการร้านค้า';
+
+
+      const qrStatus = document.getElementById('sidebarQrStatus');
+      const parsedQr = parseQrSettings(state.settings || {});
+      const qrCount = (parsedQr.qr1 ? 1 : 0) + (parsedQr.qr2 ? 1 : 0);
+      if (qrCount > 0 || parsedQr.note) {
+        qrStatus.textContent = qrCount > 0 ? `${qrCount} รูป` : 'มีข้อความ';
+        qrStatus.className = 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400';
+      } else {
+        qrStatus.textContent = 'ยังไม่ตั้ง';
+        qrStatus.className = 'text-[11px] font-medium text-zinc-400';
+      }
+
+      const isProducts = state.currentView === 'products';
+      document.getElementById('viewProducts').classList.toggle('hidden', !isProducts);
+      document.getElementById('viewOrders').classList.toggle('hidden', isProducts);
+
+      document.getElementById('btnAddProduct').classList.toggle('hidden', !isProducts);
+      document.getElementById('btnAddProduct').classList.toggle('inline-flex', isProducts);
+
+      document.getElementById('productSearchWrap').classList.toggle('hidden', !isProducts);
+      const statusWrap = document.getElementById('orderStatusPillWrap');
+      statusWrap.classList.toggle('hidden', isProducts);
+      statusWrap.classList.toggle('flex', !isProducts);
+
+      if (isProducts) {
+        if (state.productFilter === 'low') {
+          document.getElementById('pageTitle').textContent = 'สต็อกใกล้หมด (≤ 5)';
+          document.getElementById('pageSubtitle').textContent = 'แสดงเฉพาะสินค้าที่มีจำนวนสต็อก 5 ชิ้นหรือน้อยกว่า';
+        } else {
+          document.getElementById('pageTitle').textContent = 'รายการสินค้าทั้งหมด';
+          document.getElementById('pageSubtitle').textContent = 'จัดการสินค้า ราคา หมวดหมู่ และสต็อกร้าน shop D';
+        }
+      } else {
+        document.getElementById('pageTitle').textContent = 'รายการออเดอร์';
+        document.getElementById('pageSubtitle').textContent = 'ตรวจสอบสลิป และกดแพ็คแล้วเพื่อตัดสต็อกอัตโนมัติ';
+        const isPackedMode = state.orderFilter === 'แพ็คแล้ว';
+        document.getElementById('orderViewStatusText').textContent = isPackedMode ? 'รายการที่แพ็คแล้ว' : 'ออเดอร์ที่รอแพ็ค';
+        document.getElementById('orderViewDot').className = isPackedMode
+          ? 'h-2.5 w-2.5 rounded-full bg-emerald-500'
+          : 'h-2.5 w-2.5 rounded-full bg-brand-600';
+      }
+
+      // Highlight active KPI navigation card across all 4 cards
+      const cardAll = document.getElementById('cardAllProducts');
+      const cardLow = document.getElementById('cardLowStock');
+      const allActive = isProducts && state.productFilter !== 'low';
+      const lowActive = isProducts && state.productFilter === 'low';
+
+      if (cardAll) {
+        cardAll.className = allActive
+          ? 'surface-card group flex w-full items-center justify-between rounded-2xl border-2 border-zinc-900 bg-zinc-50 p-4 text-left shadow-sm ring-2 ring-zinc-900/10 transition active:scale-[0.99] dark:border-zinc-200 dark:bg-zinc-800/80'
+          : 'surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-zinc-400 hover:bg-zinc-50/70 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-600';
+      }
+      if (cardLow) {
+        cardLow.className = lowActive
+          ? 'surface-card group flex w-full items-center justify-between rounded-2xl border-2 border-amber-500 bg-amber-50/60 p-4 text-left shadow-sm ring-2 ring-amber-500/15 transition active:scale-[0.99] dark:border-amber-500 dark:bg-amber-950/35'
+          : 'surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-amber-300 hover:bg-amber-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-amber-700';
+      }
+
+      const cardPending = document.getElementById('cardPendingOrders');
+      const cardPacked = document.getElementById('cardPackedOrders');
+      const pendingActive = !isProducts && state.orderFilter !== 'แพ็คแล้ว';
+      const packedActive = !isProducts && state.orderFilter === 'แพ็คแล้ว';
+
+      if (cardPending) {
+        cardPending.className = pendingActive
+          ? 'surface-card group flex w-full items-center justify-between rounded-2xl border-2 border-brand-500 bg-brand-50/50 p-4 text-left shadow-sm ring-2 ring-brand-500/15 transition active:scale-[0.99] dark:border-brand-500 dark:bg-brand-950/35'
+          : 'surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-brand-300 hover:bg-brand-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-brand-700';
+      }
+      if (cardPacked) {
+        cardPacked.className = packedActive
+          ? 'surface-card group flex w-full items-center justify-between rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 p-4 text-left shadow-sm ring-2 ring-emerald-500/15 transition active:scale-[0.99] dark:border-emerald-500 dark:bg-emerald-950/35'
+          : 'surface-card group flex w-full items-center justify-between rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/40 active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-emerald-700';
+      }
+    }
+
+
+
+    // Render Products Grid
+    function renderProducts() {
+      const grid = document.getElementById('productsGrid');
+      const empty = document.getElementById('productsEmpty');
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.products.filter(p => {
+        const matchStock = state.productFilter !== 'low' || Number(p.stock) <= 5;
+        const matchQuery = !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.productId.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q);
+        return matchStock && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+        if (state.productFilter === 'low' && state.products.length > 0 && !q) {
+          document.getElementById('productsEmptyTitle').textContent = 'ไม่มีสินค้าที่สต็อกใกล้หมด';
+          document.getElementById('productsEmptyDesc').textContent = 'สินค้าทุกรายการมีสต็อกมากกว่า 5 ชิ้น';
+          document.getElementById('btnEmptyAddProduct').classList.add('hidden');
+        } else if (state.products.length > 0) {
+          document.getElementById('productsEmptyTitle').textContent = 'ไม่พบสินค้าที่ตรงกับคำค้นหา';
+          document.getElementById('productsEmptyDesc').textContent = 'ลองเปลี่ยนคำค้นหาใหม่อีกครั้ง';
+          document.getElementById('btnEmptyAddProduct').classList.add('hidden');
+        } else {
+          document.getElementById('productsEmptyTitle').textContent = 'ยังไม่มีสินค้าในระบบ';
+          document.getElementById('productsEmptyDesc').textContent = 'กดปุ่ม “เพิ่มรายการสินค้า” ด้านบนเพื่อเริ่มเพิ่มสินค้าชิ้นแรกลงใน Google Sheets ของคุณ';
+          document.getElementById('btnEmptyAddProduct').classList.remove('hidden');
+        }
+        return;
+      }
+
+      empty.classList.add('hidden');
+      empty.classList.remove('flex');
+      grid.classList.remove('hidden');
+
+      grid.innerHTML = filtered.map(p => {
+        const imgUrl = p.image || PLACEHOLDER_IMG;
+        const stockNum = Number(p.stock) || 0;
+        const stockClass = stockNum === 0
+          ? 'bg-brand-600 text-white'
+          : stockNum <= 5
+            ? 'bg-brand-100 text-brand-700 dark:bg-brand-950/90 dark:text-brand-300'
+            : 'bg-white/95 text-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-200';
+        const stockLabel = stockNum === 0 ? 'สินค้าหมด' : `สต็อก: ${stockNum}`;
+
+        return `
+          <article class="surface-card group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm hover:border-brand-300 hover:shadow-lg hover:shadow-brand-600/5 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-brand-700/70">
+            <!-- Image & Price Corner Badge -->
+            <div class="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+              <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
+              <!-- Stock Badge (Top Left) -->
+              <span class="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur-sm ${stockClass}">
+                ${stockLabel}
+              </span>
+              <!-- Price Badge (Bottom Right) -->
+              <span class="absolute bottom-3 right-3 rounded-xl bg-brand-600 px-3 py-1 text-sm font-bold text-white shadow-md shadow-brand-900/30">
+                ${formatPrice(p.price)}
+              </span>
+            </div>
+
+            <!-- Body -->
+            <div class="flex flex-1 flex-col p-4">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="line-clamp-2 text-base font-semibold leading-snug text-zinc-900 dark:text-white">${escapeHtml(p.name)}</h3>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <span class="rounded-lg bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">รหัส: ${escapeHtml(p.productId)}</span>
+                ${p.category ? `<span class="rounded-lg bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 dark:bg-brand-950/70 dark:text-brand-300">${escapeHtml(p.category)}</span>` : ''}
+              </div>
+
+              <!-- Quick Stock & Edit/Delete Controls -->
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                <div class="inline-flex items-center rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-700 dark:bg-zinc-800/80">
+                  <button type="button" data-action="stock-minus" data-row="${p.rowNumber}" data-id="${escapeHtml(p.productId)}" class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-zinc-600 hover:bg-white hover:text-brand-600 dark:text-zinc-300 dark:hover:bg-zinc-700" title="ลดสต็อก 1 ชิ้น">−</button>
+                  <span class="min-w-[2.2rem] text-center text-xs font-semibold text-zinc-800 dark:text-zinc-100">${stockNum}</span>
+                  <button type="button" data-action="stock-plus" data-row="${p.rowNumber}" data-id="${escapeHtml(p.productId)}" class="flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold text-zinc-600 hover:bg-white hover:text-emerald-600 dark:text-zinc-300 dark:hover:bg-zinc-700" title="เพิ่มสต็อก 1 ชิ้น">+</button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="edit" data-row="${p.rowNumber}" class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-brand-600 dark:hover:text-brand-400">
+                    แก้ไข
+                  </button>
+                  <button type="button" data-action="delete" data-row="${p.rowNumber}" class="inline-flex h-8 items-center gap-1 rounded-lg border border-transparent bg-brand-50 px-2.5 text-xs font-medium text-brand-600 hover:bg-brand-600 hover:text-white dark:bg-brand-950/60 dark:text-brand-400 dark:hover:bg-brand-600 dark:hover:text-white">
+                    ลบ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Render Orders List
+    function renderOrders() {
+      const list = document.getElementById('ordersList');
+      const empty = document.getElementById('ordersEmpty');
+      const filtered = state.orders.filter(o =>
+        state.orderFilter === 'แพ็คแล้ว' ? o.status === 'แพ็คแล้ว' : o.status !== 'แพ็คแล้ว'
+      );
+
+      document.getElementById('orderViewCountBadge').textContent = `${filtered.length} รายการ`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        empty.classList.add('flex');
+        if (state.orderFilter === 'แพ็คแล้ว') {
+          document.getElementById('ordersEmptyTitle').textContent = 'ยังไม่มีรายการที่แพ็คแล้ว';
+          document.getElementById('ordersEmptyDesc').textContent = 'เมื่อกดปุ่ม “แพ็คแล้ว” ในหน้ารอแพ็ค รายการจะย้ายมาเก็บประวัติที่นี่';
+        } else {
+          document.getElementById('ordersEmptyTitle').textContent = 'ไม่มีออเดอร์ที่รอแพ็ค';
+          document.getElementById('ordersEmptyDesc').textContent = 'เมื่อลูกค้าสั่งซื้อเข้ามาในแท็บ “ออเดอร์” ของ Google Sheets รายการจะแสดงที่นี่ทันที';
+        }
+        return;
+      }
+
+      empty.classList.add('hidden');
+      empty.classList.remove('flex');
+
+      list.innerHTML = filtered.map(o => {
+        const imgUrl = o.productImage || PLACEHOLDER_IMG;
+        const isPacked = o.status === 'แพ็คแล้ว';
+        const hasSlip = Boolean(o.slipImage);
+
+        return `
+          <article class="surface-card flex flex-col gap-4 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-900/90">
+            <!-- 1. Product Thumbnail + View Slip -->
+            <div class="flex shrink-0 items-center gap-3 sm:flex-col sm:items-center sm:gap-1.5">
+              <div class="h-20 w-20 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800">
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(o.productName)}" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMG}';" class="h-full w-full object-cover">
+              </div>
+              ${hasSlip
+                ? `<button type="button" data-action="view-slip" data-row="${o.rowNumber}" class="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-100 dark:bg-brand-950/70 dark:text-brand-300 dark:hover:bg-brand-900/70">ดูสลิป</button>`
+                : `<span class="text-[11px] text-zinc-400">ไม่มีสลิป</span>`
+              }
+            </div>
+
+            <!-- 2. Product Name -->
+            <div class="min-w-0 sm:w-44 sm:shrink-0">
+              <p class="text-sm font-semibold text-zinc-900 dark:text-white">${escapeHtml(o.productName || 'ไม่ระบุชื่อสินค้า')}</p>
+              <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">รหัส: ${escapeHtml(o.productId || '-')}</p>
+              ${o.productStock !== null && o.productStock !== undefined
+                ? `<p class="mt-1 inline-block rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">สต็อกคงเหลือ ${o.productStock}</p>`
+                : ''
+              }
+            </div>
+
+            <!-- 3. Quantity -->
+            <div class="flex shrink-0 items-center sm:w-28">
+              <span class="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3 py-1.5 text-sm font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100">
+                <span class="h-1.5 w-1.5 rounded-full bg-brand-600"></span>
+                จำนวน ${o.quantity} ชิ้น
+              </span>
+            </div>
+
+            <!-- 4. Note & Address + Action Button -->
+            <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 border-t border-zinc-100 pt-3 sm:flex-row sm:items-center sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 dark:border-zinc-800">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">หมายเหตุและที่อยู่</p>
+                <p class="mt-0.5 whitespace-pre-line break-words text-sm text-zinc-700 dark:text-zinc-300">${escapeHtml(o.noteAndAddress || '— ไม่มีข้อมูลที่อยู่/หมายเหตุ —')}</p>
+              </div>
+              <div class="shrink-0">
+                ${isPacked
+                  ? `<button type="button" data-action="mark-pending" data-row="${o.rowNumber}" class="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-white px-4 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 sm:w-auto dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700">ย้ายกลับรอแพ็ค</button>`
+                  : `<button type="button" data-action="mark-packed" data-row="${o.rowNumber}" class="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-sm shadow-brand-600/25 hover:bg-brand-700 active:scale-[0.98] sm:w-auto">
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span>แพ็คแล้ว</span>
+                    </button>`
+                }
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderChromeAndKpis();
+      renderProducts();
+      renderOrders();
+    }
+
+    // Open Add Product Modal
+    function openAddProductModal() {
+      document.getElementById('productModalTitle').textContent = 'เพิ่มรายการสินค้าใหม่';
+      document.getElementById('saveProductLabel').textContent = 'บันทึกสินค้า';
+      document.getElementById('pfRowNumber').value = '';
+      document.getElementById('pfOriginalId').value = '';
+      document.getElementById('pfProductId').value = '';
+      document.getElementById('pfName').value = '';
+      document.getElementById('pfPrice').value = '';
+      document.getElementById('pfStock').value = '10';
+      document.getElementById('pfCategory').value = '';
+      document.getElementById('pfImage').value = '';
+      document.getElementById('pfImagePreviewWrap').classList.add('hidden');
+      openModal('productModal');
+    }
+
+    // Open Edit Product Modal
+    function openEditProductModal(rowNumber) {
+      const product = state.products.find(p => p.rowNumber === rowNumber);
+      if (!product) return;
+
+      document.getElementById('productModalTitle').textContent = 'แก้ไขข้อมูลสินค้า';
+      document.getElementById('saveProductLabel').textContent = 'บันทึกการแก้ไข';
+      document.getElementById('pfRowNumber').value = product.rowNumber;
+      document.getElementById('pfOriginalId').value = product.productId;
+      document.getElementById('pfProductId').value = product.productId;
+      document.getElementById('pfName').value = product.name;
+      document.getElementById('pfPrice').value = product.price;
+      document.getElementById('pfStock').value = product.stock;
+      document.getElementById('pfCategory').value = product.category;
+      document.getElementById('pfImage').value = product.imageRaw || product.image || '';
+      updateProductFormImagePreview();
+      openModal('productModal');
+    }
+
+    function updateProductFormImagePreview() {
+      const val = document.getElementById('pfImage').value.trim();
+      const wrap = document.getElementById('pfImagePreviewWrap');
+      const img = document.getElementById('pfImagePreview');
+      if (val) {
+        img.src = normalizeImageUrl(val);
+        wrap.classList.remove('hidden');
+        wrap.classList.add('flex');
+      } else {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('flex');
+      }
+    }
+
+    // Read QR settings from separate rows (qrCodeRaw, qrCode2Raw, qrNote) or legacy JSON string
+    function parseQrSettings(settingsOrRaw) {
+      if (settingsOrRaw && typeof settingsOrRaw === 'object') {
+        const hasNewFields = ('qrCode2Raw' in settingsOrRaw) || ('qrNote' in settingsOrRaw);
+        const raw1 = String(settingsOrRaw.qrCodeRaw || settingsOrRaw.qrCodeUrl || '').trim();
+        if (hasNewFields && !raw1.startsWith('{')) {
+          return {
+            qr1: raw1,
+            qr2: String(settingsOrRaw.qrCode2Raw || settingsOrRaw.qrCode2Url || '').trim(),
+            label1: String(settingsOrRaw.qrLabel1 || '').trim(),
+            label2: String(settingsOrRaw.qrLabel2 || '').trim(),
+            note: String(settingsOrRaw.qrNote || '').trim()
+          };
+        }
+        settingsOrRaw = raw1;
+      }
+      const str = String(settingsOrRaw || '').trim();
+      if (!str) return { qr1: '', qr2: '', label1: '', label2: '', note: '' };
+      if (str.startsWith('{')) {
+        try {
+          const obj = JSON.parse(str);
+          return {
+            qr1: String(obj.qr1 || '').trim(),
+            qr2: String(obj.qr2 || '').trim(),
+            label1: String(obj.label1 || '').trim(),
+            label2: String(obj.label2 || '').trim(),
+            note: String(obj.note || '').trim()
+          };
+        } catch { /* fall through to legacy plain string */ }
+      }
+      return { qr1: str, qr2: '', label1: '', label2: '', note: '' };
+    }
+
+    // QR Modal Helpers
+    function openQrModal() {
+      const parsed = parseQrSettings(state.settings || {});
+      document.getElementById('qrLabelInput1').value = parsed.label1 || '';
+      document.getElementById('qrLabelInput2').value = parsed.label2 || '';
+      document.getElementById('qrUrlInput1').value = parsed.qr1;
+      document.getElementById('qrUrlInput2').value = parsed.qr2;
+      document.getElementById('qrNoteInput').value = parsed.note;
+      updateQrPreview(1, parsed.qr1);
+      updateQrPreview(2, parsed.qr2);
+      openModal('qrModal');
+    }
+
+    function updateQrPreview(slot, url) {
+      const img = document.getElementById(`qrPreviewImg${slot}`);
+      const empty = document.getElementById(`qrPreviewEmpty${slot}`);
+      if (url) {
+        img.src = normalizeImageUrl(url);
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+    }
+
+    // Compress uploaded QR image into a compact base64 Data URL (max ~20KB per image so 2 fit in one Sheets cell)
+    function compressQrFileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ'));
+          img.onload = () => {
+            const maxDim = 220;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+            if (dataUrl.length > 48000) {
+              reject(new Error('ไฟล์รูปใหญ่เกินไป กรุณาใช้ลิงก์ Google Drive แทน'));
+              return;
+            }
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Attach all event listeners
+    function bindEvents() {
+      // Drawer
+      document.getElementById('btnOpenDrawer').addEventListener('click', openDrawer);
+      document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+
+      // Sidebar Nav
+      document.getElementById('cardAllProducts').addEventListener('click', () => {
+        state.currentView = 'products';
+        state.productFilter = 'all';
+        renderAll();
+      });
+      document.getElementById('cardLowStock').addEventListener('click', () => {
+        state.currentView = 'products';
+        state.productFilter = 'low';
+        renderAll();
+      });
+      document.getElementById('btnSidebarQr').addEventListener('click', () => { closeDrawer(); openQrModal(); });
+      document.getElementById('btnSidebarTheme').addEventListener('click', toggleTheme);
+      document.getElementById('btnSidebarNotify').addEventListener('click', async () => {
+        state.notifyEnabled = !state.notifyEnabled;
+        safeSetStorage('shop_d_notify', state.notifyEnabled ? '1' : '0');
+        updateNotifyUi();
+        if (state.notifyEnabled) {
+          try {
+            if ('Notification' in window && Notification.permission === 'default') {
+              await Notification.requestPermission();
+            }
+          } catch { /* ignore */ }
+          playNewOrderChime();
+          showToast('เปิดการแจ้งเตือนออเดอร์ใหม่แล้ว (ตรวจทุก 15 วินาที)', 'info');
+        } else {
+          showToast('ปิดการแจ้งเตือนออเดอร์ใหม่แล้ว', 'info');
+        }
+      });
+
+      // Header Actions
+      document.getElementById('btnRefresh').addEventListener('click', () => loadAllData(false));
+      document.getElementById('btnRetryConnect').addEventListener('click', () => loadAllData(false));
+      document.getElementById('btnAddProduct').addEventListener('click', openAddProductModal);
+      document.getElementById('btnEmptyAddProduct').addEventListener('click', openAddProductModal);
+
+      document.getElementById('cardPendingOrders').addEventListener('click', () => {
+        state.currentView = 'orders';
+        state.orderFilter = 'รอแพ็ค';
+        renderAll();
+      });
+      document.getElementById('cardPackedOrders').addEventListener('click', () => {
+        state.currentView = 'orders';
+        state.orderFilter = 'แพ็คแล้ว';
+        renderAll();
+      });
+
+      // Product Search
+      document.getElementById('productSearchInput').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderProducts();
+      });
+
+      // Product Form Modal
+      document.getElementById('btnCloseProductModal').addEventListener('click', () => closeModal('productModal'));
+      document.getElementById('btnCancelProduct').addEventListener('click', () => closeModal('productModal'));
+      document.getElementById('pfImage').addEventListener('input', updateProductFormImagePreview);
+
+      document.getElementById('productForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const saveBtn = document.getElementById('btnSaveProduct');
+        saveBtn.disabled = true;
+        const rowNumber = Number(document.getElementById('pfRowNumber').value);
+        const originalProductId = document.getElementById('pfOriginalId').value;
+        const isEdit = rowNumber >= 2;
+
+        const payload = {
+          rowNumber: isEdit ? rowNumber : undefined,
+          originalProductId: isEdit ? originalProductId : undefined,
+          productId: document.getElementById('pfProductId').value.trim(),
+          name: document.getElementById('pfName').value.trim(),
+          price: Number(document.getElementById('pfPrice').value),
+          stock: Number(document.getElementById('pfStock').value || 0),
+          category: document.getElementById('pfCategory').value.trim(),
+          image: document.getElementById('pfImage').value.trim()
+        };
+
+        try {
+          const data = await apiPost(isEdit ? 'updateProduct' : 'addProduct', payload);
+          state.products = data.products || state.products;
+          closeModal('productModal');
+          renderAll();
+          showToast(data.message || (isEdit ? 'แก้ไขสินค้าแล้ว' : 'เพิ่มสินค้าเรียบร้อยแล้ว'));
+        } catch (err) {
+          showToast(err.message || 'บันทึกสินค้าไม่สำเร็จ', 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      // Product Card Event Delegation (stock +/-, edit, delete)
+      document.getElementById('productsGrid').addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const rowNumber = Number(btn.dataset.row);
+        const productId = btn.dataset.id;
+
+        if (action === 'edit') {
+          openEditProductModal(rowNumber);
+        } else if (action === 'delete') {
+          const product = state.products.find(p => p.rowNumber === rowNumber);
+          if (!product) return;
+          state.pendingDeleteTarget = product;
+          document.getElementById('deleteModalDesc').textContent = `ต้องการลบ "${product.name}" (รหัส ${product.productId}) ออกจาก Google Sheets ใช่หรือไม่?`;
+          openModal('deleteModal');
+        } else if (action === 'stock-plus' || action === 'stock-minus') {
+          btn.disabled = true;
+          const delta = action === 'stock-plus' ? 1 : -1;
+          try {
+            const data = await apiPost('adjustStock', { rowNumber, productId, delta });
+            state.products = data.products || state.products;
+            renderAll();
+            showToast(`อัปเดตสต็อก ${productId} เป็น ${data.stock} ชิ้นแล้ว`, 'info');
+          } catch (err) {
+            showToast(err.message || 'ปรับสต็อกไม่สำเร็จ', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        }
+      });
+
+      // Delete Confirmation Modal
+      document.getElementById('btnCancelDelete').addEventListener('click', () => {
+        state.pendingDeleteTarget = null;
+        closeModal('deleteModal');
+      });
+      document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
+        const target = state.pendingDeleteTarget;
+        if (!target) return;
+        const btn = document.getElementById('btnConfirmDelete');
+        btn.disabled = true;
+        try {
+          const data = await apiPost('deleteProduct', { rowNumber: target.rowNumber, productId: target.productId });
+          state.products = data.products || state.products;
+          closeModal('deleteModal');
+          state.pendingDeleteTarget = null;
+          renderAll();
+          showToast(data.message || 'ลบสินค้าเรียบร้อยแล้ว');
+        } catch (err) {
+          showToast(err.message || 'ลบสินค้าไม่สำเร็จ', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Orders Event Delegation (view slip, pack/unpack with stock deduction)
+      document.getElementById('ordersList').addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const rowNumber = Number(btn.dataset.row);
+
+        if (action === 'view-slip') {
+          const order = state.orders.find(o => o.rowNumber === rowNumber);
+          if (!order || !order.slipImage) return;
+          document.getElementById('slipModalSubtitle').textContent = `${order.productName} • จำนวน ${order.quantity} ชิ้น`;
+          document.getElementById('slipPreviewImg').src = order.slipImage;
+          document.getElementById('slipOpenExternal').href = order.slipRaw || order.slipImage;
+          openModal('slipModal');
+        } else if (action === 'mark-packed' || action === 'mark-pending') {
+          btn.disabled = true;
+          const newStatus = action === 'mark-packed' ? 'แพ็คแล้ว' : 'รอแพ็ค';
+          try {
+            const data = await apiPost('updateOrderStatus', { rowNumber, status: newStatus, deductStock: true });
+            state.products = data.products || state.products;
+            state.orders = data.orders || state.orders;
+            state.knownOrderKeys = new Set(
+              state.orders.filter(o => o.status !== 'แพ็คแล้ว').map(makeOrderKey)
+            );
+            renderAll();
+            showToast(data.message || `อัปเดตสถานะเป็น "${newStatus}" แล้ว`);
+          } catch (err) {
+            showToast(err.message || 'อัปเดตสถานะออเดอร์ไม่สำเร็จ', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        }
+      });
+
+      // Slip Modal close
+      document.getElementById('btnCloseSlipModal').addEventListener('click', () => closeModal('slipModal'));
+      document.getElementById('btnCloseSlipFooter').addEventListener('click', () => closeModal('slipModal'));
+
+      // QR Code Modal events (2 images + text note)
+      document.getElementById('btnCloseQrModal').addEventListener('click', () => closeModal('qrModal'));
+      document.getElementById('btnCancelQr').addEventListener('click', () => closeModal('qrModal'));
+
+      [1, 2].forEach(slot => {
+        document.getElementById(`qrUrlInput${slot}`).addEventListener('input', e => {
+          updateQrPreview(slot, e.target.value.trim());
+        });
+        document.getElementById(`qrFileInput${slot}`).addEventListener('change', async e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressQrFileToDataUrl(file);
+            document.getElementById(`qrUrlInput${slot}`).value = dataUrl;
+            updateQrPreview(slot, dataUrl);
+            showToast(`เตรียมรูป QR Code รูปที่ ${slot} พร้อมบันทึกแล้ว`, 'info');
+          } catch (err) {
+            showToast(err.message || 'อัปโหลดรูปไม่สำเร็จ', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+        document.getElementById(`btnClearQr${slot}`).addEventListener('click', () => {
+          document.getElementById(`qrUrlInput${slot}`).value = '';
+          updateQrPreview(slot, '');
+        });
+      });
+
+      document.getElementById('btnClearAllQr').addEventListener('click', () => {
+        document.getElementById('qrLabelInput1').value = '';
+        document.getElementById('qrLabelInput2').value = '';
+        document.getElementById('qrUrlInput1').value = '';
+        document.getElementById('qrUrlInput2').value = '';
+        document.getElementById('qrNoteInput').value = '';
+        updateQrPreview(1, '');
+        updateQrPreview(2, '');
+      });
+
+      document.getElementById('btnSaveQr').addEventListener('click', async () => {
+        const btn = document.getElementById('btnSaveQr');
+        btn.disabled = true;
+        const label1 = document.getElementById('qrLabelInput1').value.trim();
+        const label2 = document.getElementById('qrLabelInput2').value.trim();
+        const qr1 = document.getElementById('qrUrlInput1').value.trim();
+        const qr2 = document.getElementById('qrUrlInput2').value.trim();
+        const note = document.getElementById('qrNoteInput').value.trim();
+
+        if (qr1.length > 49000 || qr2.length > 49000) {
+          showToast('ไฟล์รูปใหญ่เกินขีดจำกัดเซลล์ Google Sheets กรุณาใช้ลิงก์ Google Drive แทน', 'error');
+          btn.disabled = false;
+          return;
+        }
+
+        try {
+          const data = await apiPost('saveQrCode', {
+            qrCodeUrl: qr1,
+            qrCode2Url: qr2,
+            qrLabel1: label1,
+            qrLabel2: label2,
+            qrNote: note
+          });
+          state.settings = data.settings || {
+            qrCodeRaw: qr1,
+            qrCodeUrl: normalizeImageUrl(qr1),
+            qrCode2Raw: qr2,
+            qrCode2Url: normalizeImageUrl(qr2),
+            qrLabel1: label1,
+            qrLabel2: label2,
+            qrNote: note
+          };
+          closeModal('qrModal');
+          renderChromeAndKpis();
+          showToast((qr1 || qr2 || label1 || label2 || note) ? 'บันทึกข้อมูล QR Code และชื่อรูปแล้ว' : 'ล้างข้อมูล QR Code แล้ว');
+        } catch (err) {
+          showToast(err.message || 'บันทึก QR Code ไม่สำเร็จ', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Close modals when clicking outside the card
+      ['productModal', 'qrModal', 'slipModal', 'deleteModal'].forEach(id => {
+        document.getElementById(id).addEventListener('click', e => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+    }
+
+    // Boot
+    state.notifyEnabled = safeGetStorage('shop_d_notify', '1') !== '0';
+    applyTheme(safeGetStorage('shop_d_theme', 'light'));
+    updateNotifyUi();
+    bindEvents();
+    renderChromeAndKpis();
+    loadAllData(true);
+    startOrderPolling();
+  </script>
+</body>
+</html>
