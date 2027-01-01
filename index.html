@@ -693,7 +693,7 @@
 
     // Unique key per order row so we detect newly arrived orders accurately
     function makeOrderKey(o) {
-      return `${o.rowNumber}|${o.productId || ''}|${o.quantity || ''}|${(o.noteAndAddress || '').slice(0, 40)}`;
+      return `${o.orderId || o.rowNumber}|${o.productId || ''}|${o.quantity || ''}|${(o.noteAndAddress || '').slice(0, 40)}`;
     }
 
     // Play a pleasant two-tone notification chime via Web Audio API (no external file)
@@ -1091,8 +1091,9 @@
               }
             </div>
 
-            <!-- 2. Product Name -->
-            <div class="min-w-0 sm:w-44 sm:shrink-0">
+            <!-- 2. Product Name & Order ID -->
+            <div class="min-w-0 sm:w-48 sm:shrink-0">
+              ${o.orderId ? `<p class="mb-1 inline-flex items-center rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700 dark:bg-brand-950/70 dark:text-brand-300">เลขออเดอร์: ${escapeHtml(o.orderId)}</p>` : ''}
               <p class="text-sm font-semibold text-zinc-900 dark:text-white">${escapeHtml(o.productName || 'ไม่ระบุชื่อสินค้า')}</p>
               <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">รหัส: ${escapeHtml(o.productId || '-')}</p>
               ${o.productStock !== null && o.productStock !== undefined
@@ -1444,7 +1445,7 @@
         if (action === 'view-slip') {
           const order = state.orders.find(o => o.rowNumber === rowNumber);
           if (!order || !order.slipImage) return;
-          document.getElementById('slipModalSubtitle').textContent = `${order.productName} • จำนวน ${order.quantity} ชิ้น`;
+          document.getElementById('slipModalSubtitle').textContent = `${order.orderId ? '[' + order.orderId + '] ' : ''}${order.productName} • จำนวน ${order.quantity} ชิ้น`;
           document.getElementById('slipPreviewImg').src = order.slipImage;
           document.getElementById('slipOpenExternal').href = order.slipRaw || order.slipImage;
           openModal('slipModal');
