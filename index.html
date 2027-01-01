@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>shop D — ระบบจัดการร้านค้า</title>
+  <title>D SHOP — ระบบจัดการร้านค้า</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -128,7 +128,7 @@
           D
         </div>
         <div>
-          <p class="text-base font-bold leading-tight text-zinc-900 dark:text-white">shop D</p>
+          <p class="text-base font-bold leading-tight text-zinc-900 dark:text-white">D SHOP</p>
           <p class="text-[11px] font-medium text-brand-600 dark:text-brand-400">ระบบเจ้าของร้าน</p>
         </div>
       </div>
@@ -193,7 +193,7 @@
 
         <div class="min-w-0">
           <h1 id="pageTitle" class="truncate text-base font-bold text-zinc-900 sm:text-lg dark:text-white">รายการสินค้าทั้งหมด</h1>
-          <p id="pageSubtitle" class="hidden truncate text-[11px] text-zinc-500 sm:block dark:text-zinc-400">จัดการสินค้า ราคา และสต็อกร้าน shop D</p>
+          <p id="pageSubtitle" class="hidden truncate text-[11px] text-zinc-500 sm:block dark:text-zinc-400">จัดการสินค้า ราคา และสต็อกร้าน D SHOP</p>
         </div>
       </div>
 
@@ -484,7 +484,7 @@
         <!-- Text Message Box -->
         <div>
           <label for="qrNoteInput" class="mb-1.5 block text-xs font-bold text-zinc-700 dark:text-zinc-300">ข้อความ / รายละเอียดการโอนเงิน</label>
-          <textarea id="qrNoteInput" rows="3" placeholder="เช่น ธนาคารกสิกรไทย xxx-x-xxxxx-x ชื่อบัญชี ร้าน shop D&#10;โอนแล้วแนบสลิปด้านล่างได้เลยครับ" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"></textarea>
+          <textarea id="qrNoteInput" rows="3" placeholder="เช่น ธนาคารกสิกรไทย xxx-x-xxxxx-x ชื่อบัญชี ร้าน D SHOP&#10;โอนแล้วแนบสลิปด้านล่างได้เลยครับ" class="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"></textarea>
         </div>
 
         <div class="flex items-center justify-between gap-2.5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
@@ -757,7 +757,7 @@
       // Browser native notification (if permitted)
       try {
         if ('Notification' in window && Notification.permission === 'granted') {
-          const n = new Notification('shop D — มีออเดอร์ใหม่!', {
+          const n = new Notification('D SHOP — มีออเดอร์ใหม่!', {
             body: `มีคำสั่งซื้อใหม่เข้ามา ${newCount} รายการ กรุณาตรวจสอบและแพ็คสินค้า`
           });
           n.onclick = () => {
@@ -871,8 +871,8 @@
       document.getElementById('kpiPendingOrders').textContent = pendingOrders;
       document.getElementById('kpiPackedOrders').textContent = packedOrders;
       document.title = pendingOrders > 0
-        ? `(${pendingOrders}) shop D — ระบบจัดการร้านค้า`
-        : 'shop D — ระบบจัดการร้านค้า';
+        ? `(${pendingOrders}) D SHOP — ระบบจัดการร้านค้า`
+        : 'D SHOP — ระบบจัดการร้านค้า';
 
 
       const qrStatus = document.getElementById('sidebarQrStatus');
@@ -904,7 +904,7 @@
           document.getElementById('pageSubtitle').textContent = 'แสดงเฉพาะสินค้าที่มีจำนวนสต็อก 5 ชิ้นหรือน้อยกว่า';
         } else {
           document.getElementById('pageTitle').textContent = 'รายการสินค้าทั้งหมด';
-          document.getElementById('pageSubtitle').textContent = 'จัดการสินค้า ราคา หมวดหมู่ และสต็อกร้าน shop D';
+          document.getElementById('pageSubtitle').textContent = 'จัดการสินค้า ราคา หมวดหมู่ และสต็อกร้าน D SHOP';
         }
       } else {
         document.getElementById('pageTitle').textContent = 'รายการออเดอร์';
