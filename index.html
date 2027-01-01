@@ -167,15 +167,18 @@
       </button>
     </nav>
 
-    <!-- Sidebar Footer: Sheet Connection Status -->
+    <!-- Sidebar Footer: Backend Sheet Link Button -->
     <div class="border-t border-zinc-100 p-4 dark:border-zinc-800">
-      <div class="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
-        <div class="flex items-center gap-2">
-          <span id="connDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"></span>
-          <p id="connText" class="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">กำลังเชื่อมต่อ Google Sheets...</p>
+      <a id="btnOpenSheet" href="https://docs.google.com/spreadsheets/d/17BjqucoQVm-g2JYZCSWZXpG5neBcEx1-FIaEBEdUrF8/edit?gid=0#gid=0" target="_blank" rel="noopener noreferrer" class="group flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 transition hover:border-brand-300 hover:bg-brand-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-brand-700 dark:hover:bg-brand-950/50">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="connDot" class="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"></span>
+            <p id="connText" class="truncate text-xs font-semibold text-zinc-800 group-hover:text-brand-700 dark:text-zinc-100 dark:group-hover:text-brand-300">ชีตหลังบ้าน</p>
+          </div>
+          <p id="lastSyncText" class="mt-1 pl-4 text-[11px] text-zinc-400 dark:text-zinc-500">รอซิงค์ข้อมูล</p>
         </div>
-        <p id="lastSyncText" class="mt-1 pl-4 text-[11px] text-zinc-400 dark:text-zinc-500">รอซิงค์ข้อมูล</p>
-      </div>
+        <svg class="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:text-brand-600 dark:group-hover:text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+      </a>
     </div>
   </aside>
 
@@ -657,13 +660,13 @@
 
       if (ok) {
         dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500';
-        text.textContent = message || 'เชื่อมต่อ Google Sheets แล้ว';
+        text.textContent = 'ชีตหลังบ้าน';
         const now = new Date();
         sync.textContent = `ซิงค์ล่าสุด ${now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
         banner.classList.add('hidden');
       } else {
         dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full bg-brand-500';
-        text.textContent = message || 'เชื่อมต่อไม่สำเร็จ';
+        text.textContent = 'ชีตหลังบ้าน (ออฟไลน์)';
         bannerText.textContent = message || 'ไม่สามารถเชื่อมต่อกับ Google Sheets API ได้';
         banner.classList.remove('hidden');
       }
